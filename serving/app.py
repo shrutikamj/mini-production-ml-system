@@ -46,16 +46,6 @@ except Exception:
 app = FastAPI(title="Customer Churn Prediction API")
 
 
-# Validate customer input using training-derived limits
-class CustomerData(BaseModel):
-
-    model_config = ConfigDict(allow_inf_nan=False)
-
-    Recency: int = Field(ge=0, le=179)
-    Frequency: int = Field(ge=1, le=57)
-    Monetary: float = Field(gt=0, le=84662.6454)
-    AvgOrderValue: float = Field(gt=0, le=6958.1700)
-
 
 # Health check endpoint
 @app.get("/health")
