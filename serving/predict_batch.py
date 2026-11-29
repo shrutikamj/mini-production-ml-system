@@ -28,7 +28,8 @@ model = artifacts["model"]
 threshold = artifacts["threshold"]
 features = artifacts["features"]
 
-# 4. Training-derived validation limits
+
+# Training-derived upper feature limits
 UPPER_LIMITS = {
     "Recency": 179,
     "Frequency": 57,
@@ -36,7 +37,8 @@ UPPER_LIMITS = {
     "AvgOrderValue": 6958.1700
 }
 
-# 5. Batch prediction function
+
+# 4. Batch prediction function
 def predict_batch(input_path, output_path):
 
     start = time.perf_counter()
@@ -57,44 +59,23 @@ def predict_batch(input_path, output_path):
             )
 
         # Check required features
-        missing = [
-            feature for feature in features
-            if feature not in data.columns
-        ]
+        missing = [f for f in features if f not in data.columns]
 
         if missing:
             raise ValueError(f"Missing features: {missing}")
 
-        # Convert features to numeric values
+        # Validate numeric features
         X = data[features].apply(
-            pd.to_numeric,
-            errors="coerce"
+            pd.to_numeric, errors="coerce"
         )
 
-        # Reject missing, non-numeric and infinite values
-        if X.isnull().any().any():
+        if X.isnull().any().any() or not np.isfinite(X).all().all():
             raise ValueError(
-                "Missing or non-numeric feature values detected"
+                "Missing, non-numeric or infinite feature values"
             )
 
-        if not np.isfinite(X).all().all():
-            raise ValueError(
-                "Infinite feature values detected"
-            )
-
-        # Validate feature ranges
-        for feature in features:
-
-            if (X[feature] < 0).any():
-                raise ValueError(
-                    f"{feature} cannot be negative"
-                )
-
-            if (X[feature] > UPPER_LIMITS[feature]).any():
-                raise ValueError(
-                    f"{feature} exceeds maximum allowed value "
-                    f"of {UPPER_LIMITS[feature]}"
-                )
+        if not (X >= 0).all().all():
+            raise ValueError("Negative feature values detected")
 
         if (X["Frequency"] < 1).any():
             raise ValueError("Frequency must be at least 1")
@@ -103,20 +84,25 @@ def predict_batch(input_path, output_path):
             X["Frequency"],
             X["Frequency"].round()
         ).all():
-            raise ValueError(
-                "Frequency must contain integer values"
-            )
+            raise ValueError("Frequency must contain integer values")
 
         if (X[["Monetary", "AvgOrderValue"]] <= 0).any().any():
             raise ValueError(
                 "Monetary and AvgOrderValue must be positive"
             )
 
+        # Enforce training-derived upper feature limits
+        for feature, upper_limit in UPPER_LIMITS.items():
+            if (X[feature] > upper_limit).any():
+                raise ValueError(
+                    f"{feature} exceeds maximum allowed value of {upper_limit:g}"
+                )
+
         # Vectorized predictions
         probabilities = model.predict_proba(X)[:, 1]
         predictions = (probabilities >= threshold).astype(int)
 
-        # Create prediction output
+        # Create output
         results = pd.DataFrame({
             "RecordID": record_ids.values,
             "Churn_Prediction": predictions,
@@ -129,19 +115,13 @@ def predict_batch(input_path, output_path):
         })
 
         # Save predictions
-        output_path = Path(output_path)
-        output_path.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
         results.to_csv(output_path, index=False)
 
         elapsed = time.perf_counter() - start
 
         logging.info(
             "SUCCESS | Records: %d | Time: %.4f seconds",
-            len(results),
-            elapsed
+            len(results), elapsed
         )
 
         print("BATCH INFERENCE SUCCESSFUL")
@@ -152,13 +132,14 @@ def predict_batch(input_path, output_path):
 
         return results
 
-    except Exception:
+    except Exception as e:
         logging.exception("BATCH INFERENCE FAILED")
         print("BATCH INFERENCE FAILED")
+        print("ERROR:", str(e))
         raise
 
 
-# 6. Command-line interface
+# 5. Command-line interface
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(
