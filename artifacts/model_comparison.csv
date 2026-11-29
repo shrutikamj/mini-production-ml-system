@@ -1,4 +1,0 @@
-Model,PR-AUC,F1-Macro,Recall,Precision
-Baseline,0.5415,0.3144,0.0,0.0
-Logistic Regression,0.7366,0.6768,0.793,0.6806
-Random Forest,0.6885,0.6432,0.6683,0.674
