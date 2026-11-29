@@ -151,27 +151,43 @@ artifacts/model_comparison.csv
 ```text
 mini-production-ml-system/
 │
+├── artifacts/
+│   ├── churn_model.joblib
+│   ├── model_comparison.csv
+│   ├── api_benchmark_results.json
+│   ├── classification_report.csv
+│   ├── confusion_matrix.csv
+│   └── evaluation_metrics.json
+│
+├── data/
+│   └── processed/
+│       ├── batch_input.csv
+│       ├── batch_predictions.csv
+│       ├── cleaned_transactions.csv
+│       └── customer_churn_features.csv
+│
 ├── notebooks/
 │   └── ML_Ops_Assignment.ipynb
 │
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── artifacts/
-│   ├── churn_model.joblib
-│   └── model_comparison.csv
-│
 ├── serving/
 │   ├── app.py
-│   └── predict_batch.py
+│   ├── schemas.py
+│   ├── predict_batch.py
+│   └── benchmark.py
 │
-├── logs/
-│   └── batch_inference.log
+├── src/
+│   ├── data_pipeline.py
+│   ├── train.py
+│   └── evaluate.py
+│
+├── tests/
+│   ├── test_api.py
+│   └── test_batch.py
 │
 ├── README.md
 └── requirements.txt
 ```
+
 
 The raw and processed data directories contain the transaction data and generated customer-level datasets used during experimentation.
 
@@ -275,16 +291,27 @@ The project evaluates operational performance in both online and batch inference
 
 ### 7.1 API Performance
 
-API performance profiling includes:
+API performance was measured using FastAPI TestClient with 5 warm-up requests followed by 100 measured prediction requests.
 
-- Mean response latency.
-- Median latency (p50).
-- p95 latency.
-- p99 latency.
+**Observed API benchmark results:**
 
-These measurements provide insight into prediction response-time distribution.
+| Metric | Result |
+|---|---:|
+| Warm-up requests | 5 |
+| Measured requests | 100 |
+| Successful requests | 100 |
+| Mean latency | 19.29 ms |
+| Minimum latency | 7.62 ms |
+| Median latency (p50) | 17.50 ms |
+| p95 latency | 43.20 ms |
+| p99 latency | 53.06 ms |
+| Maximum latency | 53.75 ms |
 
-FastAPI TestClient measurements represent in-process testing performance and should not be interpreted as external production network latency.
+All 100 measured prediction requests completed successfully.
+
+The benchmark results are saved in `artifacts/api_benchmark_results.json`.
+
+These FastAPI TestClient measurements represent in-process testing performance and should not be interpreted as external production network latency.
 
 ### 7.2 Batch Performance
 
@@ -295,7 +322,9 @@ Batch inference profiling evaluates:
 - Processing throughput.
 - Batch prediction output generation.
 
-The detailed benchmark results are documented in the assignment notebook.
+The batch inference implementation was also tested using automated tests to verify successful processing and rejection of invalid customer records.
+
+The detailed batch benchmark results are documented in the assignment notebook.
 
 ---
 
@@ -341,6 +370,35 @@ The original model is restored after the simulated failure test.
 After restoring model availability, the prediction endpoint successfully resumed normal operation.
 
 All reported reliability tests passed.
+
+### 8.4 Automated Test Suite
+
+Automated tests were implemented using Pytest to validate API functionality and batch inference behaviour.
+
+The test suite contains the following tests:
+
+| Test | Result |
+|---|---|
+| API health check | Passed |
+| Valid customer prediction | Passed |
+| Invalid frequency rejection | Passed |
+| Model unavailable handling | Passed |
+| Prediction after model restoration | Passed |
+| Valid batch prediction | Passed |
+| Batch frequency limit rejection | Passed |
+
+**Final test result: 7 passed in 9.82 seconds.**
+
+The tests are located in:
+
+- `tests/test_api.py`
+- `tests/test_batch.py`
+
+The automated test suite can be executed from the project root using:
+
+```bash
+pytest -v
+```
 
 ---
 
@@ -449,11 +507,17 @@ Although the project demonstrates several production-oriented MLOps practices, s
 The project includes:
 
 - End-to-end MLOps assignment notebook.
+- Data preprocessing and feature engineering pipeline.
+- Model training and comparison scripts.
 - Serialized churn prediction model.
 - Model comparison results.
+- Model evaluation metrics and classification report.
+- Confusion matrix.
 - FastAPI online inference application.
+- Pydantic input validation schemas.
 - Batch inference implementation.
-- API performance profiling.
+- API performance benchmark results.
+- Automated API and batch inference tests.
 - Robustness and reliability testing.
 - Feature drift monitoring analysis.
 - Project dependency specification.
