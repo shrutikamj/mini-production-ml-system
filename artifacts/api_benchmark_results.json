@@ -1,0 +1,11 @@
+{
+    "warmup_requests": 5,
+    "measured_requests": 100,
+    "successful_requests": 100,
+    "mean_latency_ms": 19.72927168001206,
+    "min_latency_ms": 7.615706000251521,
+    "p50_latency_ms": 17.492864000132613,
+    "p95_latency_ms": 43.19980870009203,
+    "p99_latency_ms": 53.064918359764306,
+    "max_latency_ms": 53.7479549998352
+}
