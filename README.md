@@ -246,7 +246,7 @@ Invalid requests are rejected with HTTP 422 responses.
 
 The project includes a separate batch inference implementation for processing multiple customer records.
 
-The batch inference script is:
+The batch inference script is located at:
 
 ```text
 serving/predict_batch.py
@@ -254,23 +254,20 @@ serving/predict_batch.py
 
 The workflow supports:
 
-- Loading customer input records.
+- Loading customer input records from a CSV file.
+- Validating required features and numerical input limits.
 - Applying the trained model pipeline.
 - Generating churn predictions and probabilities.
-- Saving prediction outputs to CSV.
-- Recording execution information in log files.
+- Saving prediction outputs to a CSV file.
+- Recording execution information and errors in log files.
 
-An example command is:
+**Example execution command:**
 
 ```bash
-python serving/predict_batch.py \
-  --input data/processed/batch_input.csv \
-  --output data/processed/batch_predictions.csv
+python serving/predict_batch.py --input data/processed/batch_input.csv --output data/processed/batch_predictions.csv
 ```
 
-The command-line arguments should match the implementation in the batch inference script.
-
----
+The generated predictions are saved to `data/processed/batch_predictions.csv`.
 
 ## 7. Performance Evaluation
 
