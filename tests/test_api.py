@@ -1,79 +1,66 @@
 
-import sys
+import subprocess
 from pathlib import Path
 
-import pytest
-from fastapi.testclient import TestClient
+import pandas as pd
 
-# Add project root to Python path
+
 PROJECT_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_DIR))
-
-from serving.app import app
-import serving.app as api_module
-
-client = TestClient(app)
-
-VALID_CUSTOMER = {
-    "Recency": 30,
-    "Frequency": 5,
-    "Monetary": 500.0,
-    "AvgOrderValue": 100.0
-}
+BATCH_SCRIPT = PROJECT_DIR / "serving" / "predict_batch.py"
 
 
-def test_health_check():
-    response = client.get("/health")
-    assert response.status_code == 200
-
-
-def test_valid_prediction():
-    response = client.post(
-        "/predict",
-        json=VALID_CUSTOMER
+def run_batch(input_file, output_file):
+    return subprocess.run(
+        [
+            "python",
+            str(BATCH_SCRIPT),
+            "--input", str(input_file),
+            "--output", str(output_file)
+        ],
+        cwd=PROJECT_DIR,
+        capture_output=True,
+        text=True
     )
 
-    assert response.status_code == 200
-    assert "churn_prediction" in response.json()
-    assert "churn_probability" in response.json()
+
+def test_valid_batch(tmp_path):
+    input_file = tmp_path / "valid_input.csv"
+    output_file = tmp_path / "valid_output.csv"
+
+    pd.DataFrame({
+        "Customer ID": [99999],
+        "Recency": [30],
+        "Frequency": [5],
+        "Monetary": [500.0],
+        "AvgOrderValue": [100.0]
+    }).to_csv(input_file, index=False)
+
+    result = run_batch(input_file, output_file)
+
+    assert result.returncode == 0
+    assert output_file.exists()
+
+    predictions = pd.read_csv(output_file)
+    assert len(predictions) == 1
 
 
-def test_invalid_frequency():
-    invalid_customer = {
-        **VALID_CUSTOMER,
-        "Frequency": 58
-    }
+def test_frequency_above_limit_is_rejected(tmp_path):
+    input_file = tmp_path / "invalid_input.csv"
+    output_file = tmp_path / "invalid_output.csv"
 
-    response = client.post(
-        "/predict",
-        json=invalid_customer
+    pd.DataFrame({
+        "Customer ID": [99999],
+        "Recency": [30],
+        "Frequency": [58],
+        "Monetary": [500.0],
+        "AvgOrderValue": [100.0]
+    }).to_csv(input_file, index=False)
+
+    result = run_batch(input_file, output_file)
+
+    assert result.returncode != 0
+    assert (
+        "Frequency exceeds maximum allowed value of 57"
+        in result.stdout + result.stderr
     )
-
-    assert response.status_code == 422
-
-
-def test_model_unavailable():
-    original_model = api_module.model
-    api_module.model = None
-
-    try:
-        response = client.get("/health")
-        assert response.status_code == 503
-
-        response = client.post(
-            "/predict",
-            json=VALID_CUSTOMER
-        )
-        assert response.status_code == 503
-
-    finally:
-        api_module.model = original_model
-
-
-def test_prediction_after_model_restoration():
-    response = client.post(
-        "/predict",
-        json=VALID_CUSTOMER
-    )
-
-    assert response.status_code == 200
+    assert not output_file.exists()
