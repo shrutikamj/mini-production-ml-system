@@ -29,6 +29,14 @@ model = artifacts["model"]
 threshold = artifacts["threshold"]
 features = artifacts["features"]
 
+# Training-derived upper validation limits
+UPPER_LIMITS = {
+    "Recency": 179,
+    "Frequency": 57,
+    "Monetary": 84662.6454,
+    "AvgOrderValue": 6958.1700
+}
+
 
 # 4. Batch prediction function
 def predict_batch(input_path, output_path):
@@ -66,22 +74,35 @@ def predict_batch(input_path, output_path):
                 "Missing, non-numeric or infinite feature values"
             )
 
+        # Validate non-negative values
         if not (X >= 0).all().all():
             raise ValueError("Negative feature values detected")
 
+        # Frequency must be at least 1
         if (X["Frequency"] < 1).any():
             raise ValueError("Frequency must be at least 1")
 
+        # Frequency must contain integer values
         if not np.equal(
             X["Frequency"],
             X["Frequency"].round()
         ).all():
             raise ValueError("Frequency must contain integer values")
 
+        # Monetary and AvgOrderValue must be positive
         if (X[["Monetary", "AvgOrderValue"]] <= 0).any().any():
             raise ValueError(
                 "Monetary and AvgOrderValue must be positive"
             )
+
+        # Enforce training-derived upper limits
+        for feature, upper_limit in UPPER_LIMITS.items():
+
+            if (X[feature] > upper_limit).any():
+                raise ValueError(
+                    f"{feature} exceeds maximum allowed value "
+                    f"of {upper_limit}"
+                )
 
         # Vectorized predictions
         probabilities = model.predict_proba(X)[:, 1]
@@ -100,6 +121,8 @@ def predict_batch(input_path, output_path):
         })
 
         # Save predictions
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
         results.to_csv(output_path, index=False)
 
         elapsed = time.perf_counter() - start
@@ -137,3 +160,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     predict_batch(args.input, args.output)
+
