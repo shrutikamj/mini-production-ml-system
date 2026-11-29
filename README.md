@@ -300,7 +300,7 @@ API performance was measured using FastAPI TestClient with 5 warm-up requests fo
 | Warm-up requests | 5 |
 | Measured requests | 100 |
 | Successful requests | 100 |
-| Mean latency | 19.29 ms |
+| Mean latency | 19.73 ms |
 | Minimum latency | 7.62 ms |
 | Median latency (p50) | 17.50 ms |
 | p95 latency | 43.20 ms |
