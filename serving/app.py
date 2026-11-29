@@ -5,7 +5,7 @@ import pandas as pd
 
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field, ConfigDict
+from serving.schemas import CustomerData
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
