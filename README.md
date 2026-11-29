@@ -501,30 +501,8 @@ Although the project demonstrates several production-oriented MLOps practices, s
 
 ---
 
-## 12. Project Deliverables
 
-The project includes:
-
-- End-to-end MLOps assignment notebook.
-- Data preprocessing and feature engineering pipeline.
-- Model training and comparison scripts.
-- Serialized churn prediction model.
-- Model comparison results.
-- Model evaluation metrics and classification report.
-- Confusion matrix.
-- FastAPI online inference application.
-- Pydantic input validation schemas.
-- Batch inference implementation.
-- API performance benchmark results.
-- Automated API and batch inference tests.
-- Robustness and reliability testing.
-- Feature drift monitoring analysis.
-- Project dependency specification.
-- Technical documentation.
-
----
-
-## 13. Conclusion
+## 12. Conclusion
 
 This project demonstrates the transition from a conventional machine learning experiment to a structured MLOps implementation.
 
