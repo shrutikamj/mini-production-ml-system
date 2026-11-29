@@ -163,7 +163,6 @@ mini-production-ml-system/
 │   └── processed/
 │       ├── batch_input.csv
 │       ├── batch_predictions.csv
-│       ├── cleaned_transactions.csv
 │       └── customer_churn_features.csv
 │
 ├── notebooks/
